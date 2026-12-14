@@ -143,13 +143,63 @@ nav button{font:inherit; border:0; background:none; color:var(--tinta-2); font-s
 nav button svg{width:24px; height:24px}
 nav button.ativa{color:var(--verde-escuro); background:var(--menta)}
 .rodape-backup{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+
+/* Motorista no topo */
+.motorista{margin-top:14px; display:flex; align-items:center; gap:12px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); border-radius:16px; padding:10px 12px; position:relative; z-index:1}
+.motorista .avatar{width:42px; height:42px; border-radius:50%; background:var(--ouro); color:var(--verde-escuro); font-weight:900; font-size:18px; display:flex; align-items:center; justify-content:center; flex:none}
+.motorista .quem{flex:1; min-width:0}
+.motorista .nome{font-weight:800; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.motorista .carro{font-size:13.5px; opacity:.9; display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px}
+.placa{display:inline-block; background:#fff; color:#1a1a1a; font-weight:800; font-size:11.5px; letter-spacing:1px; padding:2px 7px 2px; border-radius:4px; border-top:4px solid #1d4fa8; line-height:1.2; font-family:ui-monospace, "Roboto Mono", monospace}
+.placa[hidden]{display:none}
+.editar{border:0; background:rgba(255,255,255,.15); color:#fff; width:36px; height:36px; border-radius:12px; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center}
+.editar svg{width:18px; height:18px}
+
+/* Tela de boas-vindas */
+.boas-vindas{position:fixed; inset:0; z-index:20; background:linear-gradient(160deg, #0b3b2e 0%, #0e6b4c 55%, #0e9f6e 100%); overflow-y:auto; display:none; padding:calc(28px + env(safe-area-inset-top)) 20px 30px}
+.boas-vindas.on{display:block; animation:sobe .3s ease}
+.boas-vindas .caixa{max-width:460px; margin:0 auto}
+.boas-vindas .logo{width:72px; height:72px; border-radius:20px; display:block; margin:10px auto 14px; box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.boas-vindas h1{color:#fff; text-align:center; font-size:26px; margin:0; letter-spacing:-.4px}
+.boas-vindas h1 b{color:var(--ouro)}
+.boas-vindas .intro{color:#d8f5e6; text-align:center; font-size:15px; margin:8px 0 22px; line-height:1.4}
+.boas-vindas .cartao{padding:18px}
+.boas-vindas .fechar{display:none; margin:14px auto 0; background:none; border:0; color:#d8f5e6; font:inherit; font-weight:700; text-decoration:underline; cursor:pointer}
+.boas-vindas.editando .fechar{display:block}
 </style>
 </head>
 <body>
 <header>
   <div class="marca"><img src="icons/icon-192.png" alt=""><span>Rende<b>+</b></span></div>
-  <div class="sub" id="subtitulo">Quanto o seu carro rende, tanque a tanque</div>
+  <div class="motorista" id="motorista">
+    <div class="avatar" id="mAvatar">?</div>
+    <div class="quem">
+      <div class="nome" id="mNome">Motorista</div>
+      <div class="carro"><span id="mCarro">Carro</span><span class="placa" id="mPlaca" hidden></span></div>
+    </div>
+    <button class="editar" id="btnEditarPerfil" aria-label="Editar motorista e carro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+    </button>
+  </div>
 </header>
+
+<div class="boas-vindas" id="boasVindas">
+  <div class="caixa">
+    <img class="logo" src="icons/icon-192.png" alt="">
+    <h1 id="bvTitulo">Bem-vindo ao Rende<b>+</b></h1>
+    <div class="intro" id="bvIntro">Antes de começar, conta pra mim quem dirige e qual carro vamos acompanhar.</div>
+    <div class="cartao">
+      <label for="pNome">Seu nome</label>
+      <input id="pNome" placeholder="ex: Carlos" autocomplete="given-name" maxlength="40">
+      <label for="pCarro">Carro (modelo)</label>
+      <input id="pCarro" placeholder="ex: Onix 1.0 2020" autocomplete="off" maxlength="40">
+      <label for="pPlaca">Placa <span style="font-weight:600">(opcional)</span></label>
+      <input id="pPlaca" placeholder="ABC1D23" autocomplete="off" maxlength="8" style="text-transform:uppercase; letter-spacing:2px">
+      <button class="btn" id="btnComecar">Começar</button>
+    </div>
+    <button class="fechar" id="btnFecharPerfil">Cancelar</button>
+  </div>
+</div>
 
 <main>
   <!-- ABA 1: ABASTECER -->
@@ -463,7 +513,7 @@ function desenharHistorico(){
 }
 
 document.getElementById('btnExportar').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({app:'rende-mais', versao:1, registros}, null, 1)], {type:'application/json'});
+  const blob = new Blob([JSON.stringify({app:'rende-mais', versao:2, perfil, registros}, null, 1)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `rende-mais-copia-${hojeISO()}.json`;
@@ -482,6 +532,11 @@ document.getElementById('arqImportar').addEventListener('change', async e => {
     if(!validos.length){ aviso('Arquivo sem abastecimentos válidos.'); return; }
     if(!confirm(`Restaurar ${validos.length} abastecimento(s)? Os dados atuais serão substituídos.`)) return;
     registros = validos; gravar(registros); desenharHistorico(); mostrarUltimoRend();
+    if(dados && dados.perfil && dados.perfil.nome && dados.perfil.carro){
+      perfil = {nome:String(dados.perfil.nome), carro:String(dados.perfil.carro), placa:limparPlaca(dados.perfil.placa)};
+      try{ localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); }catch(e){}
+      mostrarPerfil();
+    }
     aviso('Cópia restaurada!');
   }catch(err){ aviso('Não consegui ler esse arquivo.'); }
 });
@@ -605,9 +660,56 @@ function desenharGrafico(calc){
   });
 }
 
+// ---------- Motorista e carro ----------
+const CHAVE_PERFIL = 'rendeMais.perfil';
+function lerPerfil(){ try{ return JSON.parse(localStorage.getItem(CHAVE_PERFIL)); }catch(e){ return null; } }
+let perfil = lerPerfil();
+const limparPlaca = t => String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);
+// Placa antiga (ABC1234) aparece com hífen; Mercosul (ABC1D23) fica junta.
+const fmtPlaca = p => /^[A-Z]{3}[0-9]{4}$/.test(p) ? p.slice(0,3)+'-'+p.slice(3) : p;
+const placaValida = p => /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(p);
+
+function mostrarPerfil(){
+  if(!perfil) return;
+  document.getElementById('mNome').textContent = perfil.nome;
+  document.getElementById('mAvatar').textContent = perfil.nome.trim().charAt(0).toUpperCase();
+  document.getElementById('mCarro').textContent = perfil.carro;
+  const pl = document.getElementById('mPlaca');
+  pl.hidden = !perfil.placa; pl.textContent = perfil.placa ? fmtPlaca(perfil.placa) : '';
+}
+function abrirPerfil(editando){
+  const bv = document.getElementById('boasVindas');
+  bv.classList.toggle('editando', !!editando);
+  document.getElementById('bvTitulo').innerHTML = editando ? 'Motorista e carro' : 'Bem-vindo ao Rende<b>+</b>';
+  document.getElementById('bvIntro').textContent = editando ? 'Altere o que precisar.' : 'Antes de começar, conta pra mim quem dirige e qual carro vamos acompanhar.';
+  document.getElementById('btnComecar').textContent = editando ? 'Salvar' : 'Começar';
+  document.getElementById('pNome').value = perfil?.nome || '';
+  document.getElementById('pCarro').value = perfil?.carro || '';
+  document.getElementById('pPlaca').value = perfil?.placa ? fmtPlaca(perfil.placa) : '';
+  bv.classList.add('on');
+}
+document.getElementById('pPlaca').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase(); });
+document.getElementById('btnEditarPerfil').addEventListener('click', () => abrirPerfil(true));
+document.getElementById('btnFecharPerfil').addEventListener('click', () => document.getElementById('boasVindas').classList.remove('on'));
+document.getElementById('btnComecar').addEventListener('click', () => {
+  const nome = document.getElementById('pNome').value.trim();
+  const carro = document.getElementById('pCarro').value.trim();
+  const placa = limparPlaca(document.getElementById('pPlaca').value);
+  if(!nome){ aviso('Informe seu nome.'); document.getElementById('pNome').focus(); return; }
+  if(!carro){ aviso('Informe o modelo do carro.'); document.getElementById('pCarro').focus(); return; }
+  if(placa && !placaValida(placa)){ aviso('Placa inválida. Ex: ABC1234 ou ABC1D23.'); document.getElementById('pPlaca').focus(); return; }
+  const primeira = !perfil;
+  perfil = {nome, carro, placa};
+  try{ localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); }catch(e){}
+  mostrarPerfil();
+  document.getElementById('boasVindas').classList.remove('on');
+  aviso(primeira ? `Bora, ${nome.split(' ')[0]}! Registre o primeiro abastecimento.` : 'Dados atualizados.');
+});
+
 // ---------- Início ----------
 fData.value = hojeISO();
 marcarComb(); atualizarDicaKm(); mostrarUltimoRend();
+if(perfil) mostrarPerfil(); else abrirPerfil(false);
 
 const ehSite = location.protocol === 'https:' || location.hostname === 'localhost';
 if(ehSite && 'serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(() => {}); }

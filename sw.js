@@ -1,5 +1,5 @@
 // Service worker do Rende+: guarda os arquivos do app para abrir mesmo sem internet.
-const VERSAO = 'rende-v1';
+const VERSAO = 'rende-v2';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
